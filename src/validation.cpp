@@ -74,11 +74,7 @@
 #include <utility>
 #include <logging.h>
 
-#include <boost/random/uniform_int.hpp>
-#include <boost/random/mersenne_twister.hpp>
 
-#include <boost/random/uniform_int.hpp>
-#include <boost/random/mersenne_twister.hpp>
 
 using kernel::CCoinsStats;
 using kernel::CoinStatsHashType;
@@ -1746,72 +1742,19 @@ bool CheckProofOfWorkTests(const CBlockHeader& block, const Consensus::Params& p
     return true;
 }
 
-int static generateMTRandom(unsigned int s, int range)
-{
-    boost::mt19937 gen(s);
-    boost::uniform_int<> dist(1, range);
-    return dist(gen);
-}
+
 
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
-    CAmount nSubsidy = 2 * COIN;
+    int halvings = nHeight / consensusParams.nSubsidyHalvingInterval;
+    // Force block reward to zero when right shift is undefined.
+    if (halvings >= 64)
+        return 0;
 
-    if(nHeight < 101) 
-    {
-        return nSubsidy; //first 100 blocks have minimal rewards
-    } 
-    else if(nHeight >= consensusParams.nAuxpowStartHeight && nHeight < consensusParams.nAuxpowStartHeight + consensusParams.nBlockAfterAuxpowRewardThreshold)
-    {
-        return nSubsidy;
-    }
-    else 
-    {
-        int rand = generateMTRandom(nHeight, 1000);
-        if (nHeight < 129600) {
-            if(rand >= 990) {
-                nSubsidy = 10000 * COIN;
-            } else if (rand >= 940) {
-                nSubsidy = 1000 * COIN;
-            } else if (rand >= 840) {
-                nSubsidy = 500 * COIN;
-            } else if (rand >= 700) {
-                nSubsidy = 250 * COIN;
-            } else if (rand >= 500) {
-                nSubsidy = 100 * COIN;
-            } else if (rand <= 499) {
-                nSubsidy = 50 * COIN;
-            }
-        } else if(nHeight < 259200) {
-            if (rand >= 990) {
-                nSubsidy = 5000 * COIN;
-            } else if (rand >= 940) {
-                nSubsidy = 500 * COIN;
-            } else if (rand >= 840) {
-                nSubsidy = 250 * COIN;
-            } else if (rand >= 700) {
-                nSubsidy = 125 * COIN;
-            } else if (rand >= 500) {
-                nSubsidy = 50 * COIN;
-            } else if (rand <= 499) {
-                nSubsidy = 25 * COIN;
-            }
-        } else if(nHeight < 518400) {
-            if (rand >= 990) {
-                nSubsidy = 500 * COIN;
-            } else if (rand >= 940) {
-                nSubsidy = 50 * COIN;
-            } else if (rand >= 840) {
-                nSubsidy = 25 * COIN;
-            } else if (rand >= 500) {
-                nSubsidy = 10 * COIN;
-            } else if (rand <= 499) {
-                nSubsidy = 5 * COIN;
-            }
-        }
-    }
-
+    CAmount nSubsidy = 50 * COIN;
+    // Subsidy is cut in half every nSubsidyHalvingInterval blocks (840,000 on AUS mainnet).
+    nSubsidy >>= halvings;
     return nSubsidy;
 }
 
@@ -2270,7 +2213,7 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // mainnet.
     // For simplicity, always leave P2SH+WITNESS+TAPROOT on except for the two
     // violating blocks.
-    uint32_t flags{SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_TAPROOT};
+    uint32_t flags{SCRIPT_VERIFY_P2SH};
     const auto it{consensusparams.script_flag_exceptions.find(*Assert(block_index.phashBlock))};
     if (it != consensusparams.script_flag_exceptions.end()) {
         flags = it->second;
@@ -2294,6 +2237,7 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Enforce BIP147 NULLDUMMY (activated simultaneously with segwit)
     if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_SEGWIT)) {
         flags |= SCRIPT_VERIFY_NULLDUMMY;
+        flags |= SCRIPT_VERIFY_WITNESS;
     }
 
     return flags;
@@ -3972,23 +3916,26 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
         return state.Invalid(BlockValidationResult::BLOCK_TIME_FUTURE, "time-too-new", "block timestamp too far in the future");
     }
 
-    const auto& baseVer = block.GetBaseVersion();
-    // TODO: enable version check on historical blocks
+    const int32_t baseVer = block.GetBaseVersion();
 
-    // Reject blocks with outdated version
-    // if ((baseVer < 2 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_HEIGHTINCB)) ||
-    //     (baseVer < 3 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_DERSIG)) ||
-    //     (baseVer < 4 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_CLTV))) {
-    //         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, strprintf("bad-version(0x%08x)", baseVer),
-    //                              strprintf("rejected nVersion=0x%08x block", baseVer));
-    // }
+    // Legacy AustraliaCash version rules - must match AustraliaCash-Core before the fork
+    if ((block.nVersion < 2 && nHeight >= consensusParams.BIP34Height) ||
+        (block.nVersion < 3 && nHeight >= consensusParams.BIP66Height) ||
+        (block.nVersion < 4 && nHeight >= consensusParams.BIP65Height) ||
+        (block.nVersion < VERSIONBITS_TOP_BITS && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_SEGWIT))) {
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, strprintf("bad-version(0x%08x)", block.nVersion),
+                             strprintf("rejected nVersion=0x%08x block", block.nVersion));
+    }
 
-    const int32_t& nChainID = block.GetChainId();
-    if(nHeight > consensusParams.nAuxpowStartHeight)
-    {
-        if((!CPureBlockHeader::IsValidBaseVersion(baseVer) || (nChainID > 0 && nChainID != consensusParams.nAuxpowChainId)))
-                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, strprintf("bad-version(0x%08x)", baseVer),
-                                    strprintf("rejected nVersion=0x%08x block", block.nVersion));
+    // AuxPoW hard fork: flagged blocks are invalid before the activation height
+    if (block.IsAuxpow()) {
+        if (nHeight < consensusParams.nAuxpowStartHeight) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "auxpow-before-fork", "auxpow block before activation height");
+        }
+        if (block.GetChainId() != consensusParams.nAuxpowChainId || !CPureBlockHeader::IsValidBaseVersion(baseVer)) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, strprintf("bad-auxpow-chainid(0x%08x)", block.nVersion),
+                                 strprintf("rejected nVersion=0x%08x block", block.nVersion));
+        }
     }
 
     return true;

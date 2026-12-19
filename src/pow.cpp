@@ -52,7 +52,7 @@ unsigned int GetNextWorkRequiredOld(const CBlockIndex* pindexLast, const CBlockH
             // Special difficulty rule for testnet:
             // If the new block's timestamp is more than 4 minutes
             // then allow mining of a min-difficulty block.
-            if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.PoWTargetSpacing().count()*4)
+            if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing*2)
             {
                 return nProofOfWorkLimit;
             }
@@ -193,39 +193,31 @@ unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg,
 
 unsigned int CalculateNextWorkRequiredOld(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)
 {
-
-    int nHeight = pindexLast->nHeight + 1;
-    const int64_t retargetTimespan = params.nPowTargetTimespan;
-    const int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
-    int64_t nModulatedTimespan = nActualTimespan;
-    int64_t nMaxTimespan;
-    int64_t nMinTimespan;
-
-    if (nHeight > 10000) {
-        nMinTimespan = retargetTimespan / 4;
-        nMaxTimespan = retargetTimespan * 4;
-    } else if (nHeight > 5000) {
-        nMinTimespan = retargetTimespan / 8;
-        nMaxTimespan = retargetTimespan * 4;
-    } else {
-        nMinTimespan = retargetTimespan / 16;
-        nMaxTimespan = retargetTimespan * 4;
-    }
+    // AustraliaCash (Litecoin-style) retarget - must match AustraliaCash-Core exactly.
+    if (params.fPowNoRetargeting)
+        return pindexLast->nBits;
 
     // Limit adjustment step
-    if (nModulatedTimespan < nMinTimespan)
-        nModulatedTimespan = nMinTimespan;
-    else if (nModulatedTimespan > nMaxTimespan)
-        nModulatedTimespan = nMaxTimespan;
+    int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
+    if (nActualTimespan < params.nPowTargetTimespan/4)
+        nActualTimespan = params.nPowTargetTimespan/4;
+    if (nActualTimespan > params.nPowTargetTimespan*4)
+        nActualTimespan = params.nPowTargetTimespan*4;
 
     // Retarget
-    const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
     arith_uint256 bnNew;
     arith_uint256 bnOld;
     bnNew.SetCompact(pindexLast->nBits);
     bnOld = bnNew;
-    bnNew *= nModulatedTimespan;
-    bnNew /= retargetTimespan;
+    // intermediate uint256 can overflow by 1 bit
+    const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
+    bool fShift = bnNew.bits() > bnPowLimit.bits() - 1;
+    if (fShift)
+        bnNew >>= 1;
+    bnNew *= nActualTimespan;
+    bnNew /= params.nPowTargetTimespan;
+    if (fShift)
+        bnNew <<= 1;
 
     if (bnNew > bnPowLimit)
         bnNew = bnPowLimit;
@@ -237,6 +229,8 @@ unsigned int CalculateNextWorkRequiredOld(const CBlockIndex* pindexLast, int64_t
 // or decrease beyond the permitted limits.
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
+    // averaging-window era: difficulty changes every block, so headers-sync bounds don't apply
+    if (height > params.nNewPowDiffHeight + 1) return true;
     if (params.fPowAllowMinDifficultyBlocks)
     {
         return true;

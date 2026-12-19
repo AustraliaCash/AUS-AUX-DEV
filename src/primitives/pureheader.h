@@ -18,7 +18,7 @@
 class CPureBlockHeader
 {
 public:
-    static const uint32_t CHAINID = 16; // should match params.nAuxpowChainId
+    static const uint32_t CHAINID = 1986; // should match params.nAuxpowChainId
 
 private:
     /* Modifiers to the version.  */
@@ -28,7 +28,7 @@ private:
     static const int32_t VERSION_CHAIN_START = (1 << 16);
     static const int32_t VERSIONAUXPOW_TOP_MASK = (1 << 28) + (1 << 29) + (1 << 30);
     // mask to get Chain ID from version field, chainid is 16 in SYS so 0x001f mask should be OK
-    static const int32_t MASK_AUXPOW_CHAINID_SHIFTED = (0x001f << VERSION_START_BIT);
+    static const int32_t MASK_AUXPOW_CHAINID_SHIFTED = (0x0fff << VERSION_START_BIT);
     // shifted Chain ID in version field
     static const int32_t VERSION_AUXPOW_CHAINID_SHIFTED = (CHAINID << VERSION_START_BIT);
 
