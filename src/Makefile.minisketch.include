@@ -33,7 +33,7 @@ MINISKETCH_TEST = minisketch/test
 TESTS += $(MINISKETCH_TEST)
 check_PROGRAMS += $(MINISKETCH_TEST)
 
-minisketch_test_SOURCES = $(MINISKETCH_TEST_SOURCES_INT)
+minisketch_test_SOURCES = minisketch/src/test.cpp
 minisketch_test_CPPFLAGS = $(AM_CPPFLAGS) $(LIBMINISKETCH_CPPFLAGS)
 minisketch_test_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 minisketch_test_LDADD = $(MINISKETCH_LIBS)
