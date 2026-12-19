@@ -1,3 +1,4 @@
+
 name: CI Checks
 
 on:
@@ -59,7 +60,8 @@ jobs:
           set -euo pipefail
           semgrep --config p/ci .
 
-  build-check:
+  build-linux:
+    name: Build Linux x86_64
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -93,5 +95,120 @@ jobs:
         run: |
           set -euo pipefail
           ./autogen.sh
-          ./configure --prefix="$PWD/depends/x86_64-pc-linux-gnu"
+          ./configure \
+            --prefix="$PWD/depends/x86_64-pc-linux-gnu" \
+            --disable-tests
           make -j1
+
+      - name: Package Linux binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist/linux-x86_64
+
+          for f in \
+            src/ausd \
+            src/aus-cli \
+            src/aus-tx \
+            src/qt/aus-qt
+          do
+            if [ -f "$f" ]; then
+              cp "$f" dist/linux-x86_64/
+            fi
+          done
+
+          test "$(find dist/linux-x86_64 -type f | wc -l)" -gt 0
+
+          tar -czf AUS-AUX-DEV-linux-x86_64.tar.gz \
+            -C dist/linux-x86_64 .
+
+      - name: Upload Linux binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: AUS-AUX-DEV-Linux-x86_64
+          path: AUS-AUX-DEV-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  build-windows:
+    name: Build Windows x86_64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          clean: true
+
+      - name: Install cross-compilation tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            g++-mingw-w64-x86-64 \
+            binutils-mingw-w64-x86-64 \
+            mingw-w64-x86-64-dev \
+            zip \
+            pkg-config \
+            autoconf \
+            automake \
+            libtool \
+            bsdmainutils
+
+      - name: Build Windows dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C depends HOST=x86_64-w64-mingw32 -j1
+
+      - name: Configure and build Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ./autogen.sh
+
+          HOST=x86_64-w64-mingw32
+
+          CONFIG_SITE="$PWD/depends/$HOST/share/config.site" \
+          ./configure \
+            --prefix="$PWD/depends/$HOST" \
+            --disable-tests
+
+          make -j1
+
+      - name: Package Windows binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist/windows-x86_64
+
+          for f in \
+            src/ausd.exe \
+            src/aus-cli.exe \
+            src/aus-tx.exe \
+            src/qt/aus-qt.exe
+          do
+            if [ -f "$f" ]; then
+              cp "$f" dist/windows-x86_64/
+            fi
+          done
+
+          test "$(find dist/windows-x86_64 -type f | wc -l)" -gt 0
+
+          cd dist
+          zip -r ../AUS-AUX-DEV-windows-x86_64.zip windows-x86_64
+
+      - name: Upload Windows binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: AUS-AUX-DEV-Windows-x86_64
+          path: AUS-AUX-DEV-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 30
