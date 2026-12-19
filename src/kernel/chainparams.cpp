@@ -538,8 +538,10 @@ public:
         //CBlockHeader genesisHeader = genesis.GetBlockHeader();
         //GenerateGenesisBlock(genesisHeader, hash, nonce);
 
-        genesis = CreateGenesisBlock();
+        genesis = CreateGenesisBlock(1296688602, 0, 0x207fffff, 1, 50 * COIN);
         consensus.hashGenesisBlock = genesis.GetHash();
+        assert(consensus.hashGenesisBlock == uint256S("0x530827f38f93b43ed12af0b3ad25a288dc02ed74d6d7857862df51fc56c416f9"));
+        assert(genesis.hashMerkleRoot == uint256S("0x97ddfbbae6be97fd6cdf3e7ca13232a3afff2353e29badfab7f73011edd4ced9"));
         // TODO(regenerate genesis, then restore): assert(consensus.hashGenesisBlock == uint256S("0xf97be01b640a39ac10c75da8d749bed0b065f25d9b28f51fe8070a6cdf976e1a")); 
         // TODO(regenerate genesis, then restore): assert(genesis.hashMerkleRoot == uint256S("0x5b2a3f53f605d62c53e62932dac6925e3d74afa5a4b459745c36d42d0ed26a69"));
 
@@ -551,7 +553,7 @@ public:
 
         checkpointData = {
             {
-                {0, uint256S("0x060d055c3433a00135205c4326590389b4a5196788f5810d02a74e2cd5fb221b")},
+                {0, uint256S("0x530827f38f93b43ed12af0b3ad25a288dc02ed74d6d7857862df51fc56c416f9")},
             }
         };
 
