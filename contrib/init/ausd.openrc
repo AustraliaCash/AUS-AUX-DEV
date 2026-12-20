@@ -18,7 +18,7 @@ BITCOIND_BIN=${BITCOIND_BIN:-/usr/bin/ausd}
 BITCOIND_NICE=${BITCOIND_NICE:-${NICELEVEL:-0}}
 BITCOIND_OPTS="${BITCOIND_OPTS:-${BITCOIN_OPTS}}"
 
-name="Aus Core Daemon"
+name="AustraliaCash Core Daemon"
 description="Aus cryptocurrency P2P network daemon"
 
 command="/usr/bin/ausd"

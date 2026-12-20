@@ -288,7 +288,7 @@ void OverviewPage::setWalletModel(WalletModel *model)
         });
     }
 
-    // update the display unit, to not use the default ("BEL")
+    // update the display unit, to not use the default ("AUS")
     updateDisplayUnit();
 }
 

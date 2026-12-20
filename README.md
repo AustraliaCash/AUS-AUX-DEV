@@ -1,7 +1,7 @@
 <h1 align="center">
 <img src="https://australiacash.com/assets/bell-bag-1x-300-CRltNSoe.webp" data-canonical-src="https://australiacash.com/assets/bell-bag-1x-300-CRltNSoe.webp" width="301" height="360" alt="Aus"/>
 <br/><br/>
-Aus Core [BEL]
+AustraliaCash Core [AUS]
 </h1>
 
 <div align="center">
@@ -22,16 +22,16 @@ their feature or bug fix is ready.
 
 ## Usage 💻
 
-To start your journey with Aus Core, see the [installation guide](INSTALL.md) and the [getting started](doc/getting-started.md) tutorial.
+To start your journey with AustraliaCash Core, see the [installation guide](INSTALL.md) and the [getting started](doc/getting-started.md) tutorial.
 
-The JSON-RPC API provided by Aus Core is self-documenting and can be browsed with `aus-cli help`, while detailed information for each command can be viewed with `aus-cli help <command>`. Alternatively, see the [Bitcoin Core documentation](https://developer.bitcoin.org/reference/rpc/) - which implement a similar protocol - to get a browsable version.
+The JSON-RPC API provided by AustraliaCash Core is self-documenting and can be browsed with `aus-cli help`, while detailed information for each command can be viewed with `aus-cli help <command>`. Alternatively, see the [Bitcoin Core documentation](https://developer.bitcoin.org/reference/rpc/) - which implement a similar protocol - to get a browsable version.
 
 ## Frequently Asked Questions
 
 ### How much doge can exist?
 Total of 500,000,000 coins, special rewards system.
 
-### How get $bel?
+### How get $aus?
 Scrypt Proof of Work
 
 1 Minute Block Targets, 4 Hour Diff Readjustments
@@ -60,6 +60,6 @@ After block 518,400 (~1 year), reward of 2 coins.
 - Fix tests, QT, and other bugs
 
 ## License ⚖️
-Aus Core is released under the terms of the MIT license. See
+AustraliaCash Core is released under the terms of the MIT license. See
 [COPYING](COPYING) for more information or see
 [opensource.org](https://opensource.org/licenses/MIT)

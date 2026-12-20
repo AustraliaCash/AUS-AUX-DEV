@@ -31,7 +31,7 @@ QList<BitcoinUnit> BitcoinUnits::availableUnits()
 QString BitcoinUnits::longName(Unit unit)
 {
     switch (unit) {
-    case Unit::BTC: return QString("BEL");
+    case Unit::BTC: return QString("AUS");
     case Unit::mBTC: return QString("mBEL");
     case Unit::uBTC: return QString::fromUtf8("µBEL (bits)");
     case Unit::SAT: return QString("Satoshi (sat)");

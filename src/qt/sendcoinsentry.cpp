@@ -94,7 +94,7 @@ void SendCoinsEntry::clear()
     ui->messageTextLabel->hide();
     ui->messageLabel->hide();
 
-    // update the display unit, to not use the default ("BEL")
+    // update the display unit, to not use the default ("AUS")
     updateDisplayUnit();
 }
 

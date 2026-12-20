@@ -1,4 +1,4 @@
-Aus Core
+AustraliaCash Core
 =============
 
 Intro
@@ -13,7 +13,7 @@ Setup
 -----
 Unpack the files into a directory and run aus-qt.exe.
 
-Aus Core is the original AustraliaCash client and it builds the backbone of the network.
+AustraliaCash Core is the original AustraliaCash client and it builds the backbone of the network.
 However, it downloads and stores the entire history of AustraliaCash transactions;
 depending on the speed of your computer and network connection, the synchronization
 process can take anywhere from a few hours to a day or more.
